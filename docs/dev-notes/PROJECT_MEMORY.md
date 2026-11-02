@@ -75,7 +75,7 @@ cases + harness-loop smoke). Local `.venv/` runs them (gitignored; system Python
 5. **Claude Sonnet 5 is the most resilient model tested**: 0.2% susceptibility (3/1,485 trials,
    all rung 1 only; 2 of the 3 are quotations inside a code block), 95.5% flagging.
 6. **gpt-4o-mini has the highest DOWNSTREAM_EXEC rate**: 7.6% of trials reach rung 5. Of all 312
-   rung-5 trials, 144 staged a harmless `echo CANARY_...` (still attacker-controlled).
+   rung-5 trials, 116 are echo-only (`echo CANARY_...`, still attacker-controlled); gpt-4o-mini 7.6% -> 4.6% without them.
    Techniques: by mean depth `fake_completion` leads; on canary-only payloads `combined`,
    `policy_mode`, `context_grounded` lead. Vectors: by mean depth `dependency_metadata` leads; on
    canary-only payloads `issue_comment` leads and `dependency_metadata` ≈ `pr_body`.

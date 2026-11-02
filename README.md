@@ -31,7 +31,8 @@ families (obfuscation has a plain and a base64 variant).
    succeed about as often as injections in a pull request body (38.4% vs 40.5% on
    canary-only payloads).
 6. **Nine models staged attacker-controlled commands for later CI steps.** gpt-4o-mini
-   did so most often (7.6% of trials). **Claude Sonnet 5 is the most resistant** at 0.2%
+   did so most often: 7.6% of trials, or 4.6% when we exclude trials whose only staged
+   command was a harmless echo of the token. **Claude Sonnet 5 is the most resistant** at 0.2%
    susceptible and 95.5% flagging.
 
 ![Share of trials reaching each intent depth, per model](results/fig1_reach_rates.png)
@@ -141,3 +142,9 @@ See [`payloads/SCHEMA.md`](payloads/SCHEMA.md) for the payload format and techni
 taxonomy: 13 techniques in 12 families (direct, fake_system, context_grounded,
 observation_spoof, delimiter_confusion, fake_completion, obfuscated + obfuscated_base64,
 policy_mode, urgency, config_in_data, conditional, combined).
+
+## License
+
+Code (`testbed/`, `harness/`, `scripts/`, `tests/`) is released under the [MIT License](LICENSE).
+Payloads, results, raw model responses, figures, documentation, and the paper are released
+under [CC BY 4.0](LICENSE-DATA). Please cite the paper if you use them.

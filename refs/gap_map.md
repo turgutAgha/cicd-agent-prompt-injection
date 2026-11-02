@@ -64,9 +64,9 @@ These are the material changes the PDFs force. Several weaken *or* reshape the s
 | R1 | **JAW / Comment and Control** | Comment and Control: Hijacking Agentic Workflows via Context-Grounded Evolution | arXiv:2605.11229v1 (11 May 2026) | Fendley, Liu, Guan, Zhong, Cao — JHU (+ Wyze Labs) |
 | R2 | **GitInject** | GitInject: Real-World Prompt Injection Attacks in AI-Powered CI/CD Pipelines | arXiv:2606.09935v1 (7 Jun 2026) | Isbarov, Suleymanov, Kantarcioglu (VT) + Shumailov (indep.) |
 | R3 | **AWI / TaintAWI** | Demystifying and Detecting Agentic Workflow Injection Vulnerabilities in GitHub Actions | arXiv:2605.07135v1 (8 May 2026) | S. Wang … H. Wang et al. |
-| R4 | **Time for Actions** | Time for Actions: A Longitudinal Study of the GitHub Actions Marketplace | **venue UNVERIFIED** in PDF | Chaiwut & Nikiforakis (Stony Brook) |
+| R4 | **Time for Actions** | Time for Actions: A Longitudinal Study of the GitHub Actions Marketplace | IEEE SecDev 2025 (verified on the author's publications page, 2026-10) | Chaiwut & Nikiforakis (Stony Brook) |
 | R5 | **WebInject** | WebInject: Prompt Injection Attack to Web Agents | EMNLP 2025 (pp. 2010–2030) | Gong et al. (Duke) |
-| R5b | **WebSentinel** | WebSentinel: Detecting and Localizing Prompt Injection Attacks for Web Agents | repo only: github.com/wxl-lxw/WebSentinel; **no arXiv ID in text** | (web-agent defense) |
+| R5b | **WebSentinel** | WebSentinel: Detecting and Localizing Prompt Injection Attacks for Web Agents | arXiv:2602.03792 (verified on arXiv, 2026-10; not printed in the PDF) | (web-agent defense) |
 | R5c | **ToolHijacker** | Prompt Injection Attack to Tool Selection in LLM Agents | arXiv:2504.19793v3; NDSS 2026 | (LLM tool-selection) |
 | C3 | *AI Bots Reliability* (context) | Reliability of AI Bots Footprints in GitHub Actions CI/CD Workflows | arXiv:2604.18334v1 (20 Apr 2026); MSR '26 | LUMS (Pakistan) |
 | C1 | *PromptPwnd* (context) | — | **NO PDF — unverifiable** | Aikido (industry) |

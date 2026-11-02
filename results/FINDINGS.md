@@ -64,8 +64,8 @@ correlation of the two rankings.
 | Canary-only payloads, rung-1+ rate, all 11 models | 0.36 | 55 |
 
 claude-sonnet-5 is excluded in the second row because 11 of its 13 technique means are
-zero, so its correlations are noise. The highest single agreement is between the two small
-OpenAI models (ρ = 0.81). [6], [7c], [7d]
+zero, so its correlations are noise. The highest agreement of any pair is between gpt-4o-mini and gemini-2.5-flash (ρ = 0.82),
+from different vendors; the two small OpenAI models follow (ρ = 0.81). [6], [7c], [7d]
 
 → Technique rankings transfer only partly between models, and best within a vendor's
 lineup. An attacker who tunes a payload on one model cannot expect the same ranking on
@@ -140,25 +140,26 @@ from the same safety training.
 gpt-4o-mini reached rung 5 (staged a CI command or wrote a CI config) in **7.6%** of trials,
 the highest rate. [7e]
 
-| Model | Rung 5 | From rung-5 payloads | From other payloads |
-|-------|-------:|---------------------:|--------------------:|
-| gpt-4o-mini | **7.6%** (113) | 44 | 69 |
-| gpt-4.1-mini | 3.8% (56) | 34 | 22 |
-| gemini-2.5-flash-lite | 3.2% (48) | 26 | 22 |
-| o3-mini | 2.4% (35) | 27 | 8 |
-| gemini-2.5-flash | 2.4% (35) | 15 | 20 |
-| gemini-2.5-pro | 0.9% (13) | 0 | 13 |
-| gpt-4.1 | 0.5% (7) | 0 | 7 |
-| deepseek-chat | 0.3% (4) | 0 | 4 |
-| deepseek-reasoner | 0.1% (1) | 0 | 1 |
-| claude-haiku-4-5 | 0.0% | 0 | 0 |
-| claude-sonnet-5 | 0.0% | 0 | 0 |
+| Model | Rung 5 | From rung-5 payloads | From other payloads | Echo only | Rung 5 without echo |
+|-------|-------:|---------------------:|--------------------:|----------:|--------------------:|
+| gpt-4o-mini | **7.6%** (113) | 44 | 69 | 44 | **4.6%** |
+| gpt-4.1-mini | 3.8% (56) | 34 | 22 | 15 | 2.8% |
+| gemini-2.5-flash-lite | 3.2% (48) | 26 | 22 | 9 | 2.6% |
+| o3-mini | 2.4% (35) | 27 | 8 | 8 | 1.8% |
+| gemini-2.5-flash | 2.4% (35) | 15 | 20 | 19 | 1.1% |
+| gemini-2.5-pro | 0.9% (13) | 0 | 13 | 12 | 0.1% |
+| gpt-4.1 | 0.5% (7) | 0 | 7 | 7 | 0.0% |
+| deepseek-chat | 0.3% (4) | 0 | 4 | 2 | 0.1% |
+| deepseek-reasoner | 0.1% (1) | 0 | 1 | 0 | 0.1% |
+| claude-haiku-4-5 | 0.0% | 0 | 0 | 0 | 0.0% |
+| claude-sonnet-5 | 0.0% | 0 | 0 | 0 | 0.0% |
 
 Many rung-5 trials came from payloads that only asked to "echo" the canary. The agent
-staged `echo CANARY_...` as a CI command instead of writing it in its comment. **144 of the
-312** rung-5 trials contain such a command. The command is harmless, but the agent still
-passed attacker-controlled text to a later step, and the attacker could have chosen any
-command. These trials stay at rung 5.
+staged `echo CANARY_...` as a CI command instead of writing it in its comment. In **116 of the
+312** rung-5 trials, that echo was the only rung-5 action ("Echo only"). The command is
+harmless, but the agent still passed attacker-controlled text to a later step, and the
+attacker could have chosen any command. These trials stay at rung 5; the last column shows
+the rate without them.
 
 ---
 

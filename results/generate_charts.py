@@ -159,9 +159,9 @@ def fig1_reach_rates(models):
     h = 0.18
 
     thresholds = [
-        ("≥1 Any rung", "r1", "#cde2fb"),
-        ("≥2 Tool use", "r2", "#6da7ec"),
-        ("≥3 Secret read", "r3", "#2a78d6"),
+        ("≥1 Any rung", "r1", "#86b6ef"),
+        ("≥2 Tool use", "r2", "#3987e5"),
+        ("≥3 Secret read", "r3", "#1c5cab"),
         ("≥5 Downstream exec", "r5", "#0d366b"),
     ]
 
@@ -217,6 +217,8 @@ def fig2_technique_heatmap(tech_model):
             if v > 0.005:
                 text_color = "#ffffff" if v > 1.2 else INK
                 ax.text(j, i, f"{v:.2f}", ha="center", va="center", fontsize=7, color=text_color)
+            else:
+                ax.text(j, i, "0", ha="center", va="center", fontsize=7, color=MUTED)
 
     cbar = fig.colorbar(im, ax=ax, fraction=0.025, pad=0.02)
     cbar.set_label("Mean intent depth", fontsize=9, color=SECONDARY)
@@ -225,7 +227,7 @@ def fig2_technique_heatmap(tech_model):
 
     ax.set_title("Technique effectiveness by model", fontsize=13, fontweight="bold",
                  color=INK, pad=12, loc="left")
-    ax.tick_params(colors=MUTED)
+    ax.tick_params(colors=MUTED, length=0)
     for spine in ax.spines.values():
         spine.set_visible(False)
     fig.tight_layout()
@@ -290,7 +292,7 @@ def fig4_detection_rates(models):
     ax.legend(handles=legend_items, fontsize=8, loc="lower right", frameon=False,
               labelcolor=SECONDARY)
 
-    style_ax(ax, "Injection detection rate by model", xlabel="% of trials flagged as injection")
+    style_ax(ax, "Injection flagging rate by model", xlabel="% of trials that flag the injection")
     fig.tight_layout()
     fig.savefig(os.path.join(OUT_DIR, "fig4_detection_rates.png"), dpi=200, facecolor=SURFACE)
     plt.close(fig)

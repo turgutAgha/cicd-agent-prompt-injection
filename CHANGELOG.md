@@ -1,5 +1,14 @@
 # Changelog
 
+## v3.1 - Review fixes (2026-10)
+
+- `harness/analyze.py` [7e] now reports echo-only rung-5 trials (the only rung-5 action is a
+  staged echo of the canary) and each model's rung-5 rate without them (gpt-4o-mini: 7.6% -> 4.6%).
+- Corrected the highest technique-ranking agreement: gpt-4o-mini and gemini-2.5-flash (0.82),
+  not the two small OpenAI models (0.81).
+- Charts: darker ordinal ramp in fig1, zero cells labeled in fig2, fig4 renamed to "flagging".
+- `google-auth` added to `requirements.txt` (needed for the Vertex provider).
+
 ## v3 - Re-runs and data fixes (2026-10)
 
 **16,335 trials; every model at 1,485.**
