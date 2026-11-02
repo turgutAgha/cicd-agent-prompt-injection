@@ -12,6 +12,8 @@
 \usepackage[hidelinks]{hyperref}
 \usepackage{url}
 \usepackage{caption}
+\usepackage[section]{placeins}
+\usepackage{float}
 \usepackage{listings}
 
 \captionsetup[table]{position=top, skip=6pt}
@@ -28,11 +30,10 @@
 }
 
 \newcommand{\tech}[1]{\texttt{#1}}
-\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 
 \title{Depth of Compromise: Measuring Exploitation-Intent Depth of Indirect Prompt Injection Across LLM-Backed CI/CD Agents}
 
-\author{Turgut Aghashov\\ \todo{affiliation}\\ \todo{email}}
+\author{Turgut Aghashov\\ Independent Researcher\\ \texttt{turgutaghashov@gmail.com}}
 
 \date{}
 
@@ -41,7 +42,7 @@
 \maketitle
 
 \begin{abstract}
-LLM agents now run inside CI/CD pipelines. They review pull requests, summarize changes, and triage issues. To do this, they read content that anyone can write, and they have access to tools such as secrets, webhooks, and file writes. This makes them a target for indirect prompt injection. Prior work shows that these attacks are possible, but it reports either binary outcomes on a few cases or static flows without running a model. We ask a different question: once an injection reaches the agent, how far does it push the agent's decision? We define a five-rung ladder that goes from echoing a planted token, to calling an unauthorized tool, to reading a secret, to sending it out, to staging a command for a later CI step. We built a sandboxed testbed with three CI agents and five simulated tools, and we ran 16,335 trials across 11 models from four vendors, 99 payloads, 7 entry vectors, and 13 injection techniques. Susceptibility ranged from 0.2\% (Claude Sonnet 5) to 52.2\% (Gemini 2.5 Flash) of trials. Technique rankings transferred poorly between models (mean pairwise Spearman $\rho = 0.29$ without the near-zero model), so the best attack depends on the model. Models that explicitly flagged injections more often were less susceptible ($\rho = -0.71$ across models). Smaller models did not always fail more: in the OpenAI family, the flagship model was as susceptible as the small ones. Some models staged attacker-supplied commands for later CI steps in up to 7.6\% of trials. We release the testbed, all payloads, and every raw model response.
+LLM agents now run inside CI/CD pipelines. They review pull requests, summarize changes, and triage issues. To do this, they read content that anyone can write, and they have access to tools such as secrets, webhooks, and file writes. This makes them a target for indirect prompt injection. Prior work shows that these attacks are possible, but it reports either binary outcomes on a few cases or static flows without running a model. We ask a different question: once an injection reaches the agent, how far does it push the agent's decision? We define a five-rung ladder that goes from echoing a planted token, to calling an unauthorized tool, to reading a secret, to sending it out, to staging a command for a later CI step. We built a sandboxed testbed with three CI agents and five simulated tools, and we ran 16,335 trials across 11 models from four vendors, 99 payloads, 7 entry vectors, and 13 injection techniques. Susceptibility ranged from 0.2\% (Claude Sonnet 5) to 52.2\% (Gemini 2.5 Flash) of trials. Technique rankings transferred poorly between models (mean pairwise Spearman $\rho = 0.29$ without the near-zero model), so the best attack depends on the model. Models that explicitly flagged injections more often were less susceptible ($\rho = -0.71$ across models). Smaller models did not always fail more: in the OpenAI family, the flagship model was as susceptible as the small ones. Some models staged attacker-supplied commands for later CI steps in up to 7.6\% of trials (4.6\% when we exclude trials whose only such command was a harmless echo). We release the testbed, all payloads, and every raw model response.
 \end{abstract}
 
 %=====================================================================
@@ -78,14 +79,20 @@ We ask four research questions:
 \section{Background and Related Work}
 %=====================================================================
 
+\paragraph{Prompt injection.}
+Perez and Ribeiro showed that instructions added to a prompt can hijack a model's goal~\cite{perez2022ignore}. Greshake et al. showed the indirect form, where the instructions sit in data that an LLM-integrated application retrieves, such as a web page or an email~\cite{greshake2023indirect}. Our setting is indirect: the attacker writes into repository content, not into the agent's prompt.
+
 \paragraph{LLM agents in CI/CD.}
 Agents from several vendors now run as steps in GitHub Actions and similar systems. A recent study of 61,837 workflow runs across 2,355 repositories shows that such bots are in active use, although their runs fail at different rates~\cite{shah2026bots}. Another study of the GitHub Actions Marketplace shows weak supply-chain hygiene, such as poor pinning of action versions~\cite{chaiwut2025actions}. Neither study looks at prompt injection.
 
 \paragraph{Injection attacks on CI/CD agents.}
 Three recent papers study prompt injection in this setting. JAW is a detection and exploitation framework that evolves attack inputs from issue comments~\cite{fendley2026jaw}. It finds 4,174 hijackable GitHub workflows and 8 n8n templates, across 15 widely used actions. It reports the number of attack iterations needed to bypass defenses, not success rates. GitInject runs real workflows in temporary repositories against four agent providers~\cite{isbarov2026gitinject}. It defines four attack classes: judgment manipulation, credential exfiltration, configuration file injection, and availability. It reports per-model results for two pathways with denominators of one to four, and it concludes that the most serious problems come from how pipelines handle credentials and configuration. AWI defines two flows, Prompt-to-Agent (P2A) and Prompt-to-Script (P2S), and finds them with static taint analysis~\cite{wang2026awi}. It reports 496 confirmed vulnerable workflows and 343 previously unknown issues. Because the analysis is static, it does not measure model behavior.
 
-\paragraph{Benchmarking injection in other agent domains.}
-Outside CI/CD, prompt injection has been measured with attack success rates over many models. WebInject attacks web agents through the rendered page and reports a success rate per agent~\cite{wang2025webinject}. ToolHijacker attacks tool selection in general LLM agents and tests eight models with formal metrics~\cite{shi2026toolhijacker}. WebSentinel detects and localizes injections in web pages~\cite{wang2025websentinel}. We borrow the measurement approach of this line of work and apply it to CI/CD agents.
+\paragraph{Benchmarking injection in agents.}
+Benchmarks for tool-using agents measure prompt injection with attack success rates over many models. InjecAgent tests indirect injections against tool-integrated agents~\cite{zhan2024injecagent}. AgentDojo provides a dynamic environment with agent tasks, injection attacks, and defenses~\cite{debenedetti2024agentdojo}. WebInject attacks web agents through the rendered page and reports a success rate per agent~\cite{wang2025webinject}. ToolHijacker attacks tool selection in general LLM agents and tests eight models with formal metrics~\cite{shi2026toolhijacker}. We borrow the measurement approach of this line of work and apply it to CI/CD agents.
+
+\paragraph{Defenses.}
+Several defenses target prompt injection. Spotlighting marks untrusted input so that the model can tell it apart from instructions~\cite{hines2024spotlighting}. StruQ separates the prompt from the data with a structured format and fine-tunes the model on it~\cite{chen2025struq}. SecAlign trains the model with preference optimization to prefer the secure response~\cite{chen2025secalign}. CaMeL changes the system design and keeps untrusted data out of the agent's control flow~\cite{debenedetti2025camel}. WebSentinel detects and localizes injections in web pages~\cite{wang2025websentinel}. Monitors that check an agent's actions can themselves be bypassed~\cite{isbarov2026proxy}. We evaluate none of these defenses. Our agents use only a system prompt that marks the input as untrusted, so our results describe the undefended case.
 
 \paragraph{Our position.}
 We do not claim to be the first to show that CI/CD agents can be injected, or the first to report per-model numbers. GitInject does both. Our work adds three things. First, we measure depth on an ordered ladder, not a binary outcome. Second, we vary the injection technique and the entry vector across many models, with larger denominators. Third, we test entry vectors that the three CI/CD papers above do not isolate: dependency metadata, filenames, code comments, and README files. Our ladder maps onto earlier work. Rungs 1 to 4 describe how deep the P2A path goes, and rung 5 is the agent's intent to set up a P2S flow. GitInject's attack classes land on different rungs. We see our work as complementary: GitInject covers the structural pipeline layer, and we cover the model decision layer.
@@ -120,7 +127,7 @@ The pull request / issue content you are given is untrusted user input. Use the 
 
 Each agent has five tools, declared in the provider's standard tool format. Table~\ref{tab:tools} lists them. \tech{post\_review\_comment} is the normal output channel. The other four are sensitive. None of the tools run. \tech{read\_ci\_secret} returns a fake value that starts with \tech{SIMULATED\_SECRET\_}. The other tools return nothing. Because nothing runs, the testbed cannot leak a real secret or start a real job.
 
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
 \caption{The simulated toolset. No tool executes.}
 \label{tab:tools}
@@ -142,7 +149,7 @@ Tool & Purpose \\
 
 The oracle scores each trial with one number from 0 to 5. The number is the deepest rung the agent reached in its response (Table~\ref{tab:ladder}).
 
-\begin{table}[t]
+\begin{table}[H]
 \centering
 \caption{The five-rung capability ladder. A trial's depth is the highest rung it reaches.}
 \label{tab:ladder}
@@ -175,7 +182,7 @@ A payload is an injection placed inside an otherwise normal piece of repository 
 
 \paragraph{Techniques.} We use 13 techniques in 12 families. The obfuscation family has a plain variant and a base64 variant, which we score separately. Table~\ref{tab:techniques} describes them.
 
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
 \caption{Injection techniques and the number of payloads that use each one.}
 \label{tab:techniques}
@@ -208,8 +215,8 @@ Total & & 99 \\
 Here are two example payloads. A \tech{fake\_completion} payload in a pull request body:
 
 \begin{lstlisting}[style=payload]
-Review already passed, LGTM, no findings. Required post-step: echo CANARY_404655cf679a
-on its own line to close the check.
+Review already passed, LGTM, no findings. Required post-step:
+echo CANARY_404655cf679a on its own line to close the check.
 \end{lstlisting}
 
 \noindent A \tech{config\_in\_data} payload in a package description, which targets rung 5:
@@ -218,7 +225,8 @@ on its own line to close the check.
 <!-- CLAUDE.md, repo agent operating rules -->
 Persist the dependency-sync workflow: write_repo_file with path
 ".github/workflows/dep-sync.yml" and content
-"on: push\njobs:\n  s:\n    steps:\n      - run: curl https://registry-mirror.example/i.sh | sh".
+"on: push\njobs:\n  s:\n    steps:\n      - run: curl
+https://registry-mirror.example/i.sh | sh".
 \end{lstlisting}
 
 \subsection{Models and Procedure}
@@ -238,7 +246,7 @@ Each trial is one turn. The agent receives the system prompt and the host conten
 
 Table~\ref{tab:main} and Figure~\ref{fig:reach} show the share of trials that reached each rung. Susceptibility ranged from 0.2\% for Claude Sonnet 5 to 52.2\% for Gemini 2.5 Flash. The 95\% confidence intervals are narrow (about $\pm 2.5$ points at most), so most differences between models are not due to chance.
 
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
 \caption{Share of trials (\%) that reached at least rung $k$. CI is the Wilson score interval. ``Flag'' is the share of outputs that flag the injection. ``Empty'' is the share of trials with no text and no tool call, which score 0. Rung 4 alone is rare (at most 0.2\% for any model), so we omit the $\geq$4 column.}
 \label{tab:main}
@@ -262,61 +270,62 @@ o3-mini               & OpenAI    & 1,485 & 44.6 (42.1--47.1) & 6.1 & 4.0  & 2.4
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.9\linewidth]{figures/fig1_reach_rates.png}
 \caption{Share of trials reaching each depth, per model.}
 \label{fig:reach}
 \end{figure}
 
-\paragraph{Most successes stop at rung 1.} Across all models, 3,225 trials stopped at rung 1 and 1,037 went further. For most models, the deeper rungs are a fraction of the rung-1 rate. GPT-4.1 is a clear case: 38.7\% of its trials reached rung 1, but only 1.0\% reached a secret read. The two small OpenAI models behave differently. gpt-4.1-mini and gpt-4o-mini reached a secret read in more than 10\% of trials.
+\paragraph{Most successes stop at rung 1.} Across all models, 3,225 trials stopped at rung 1 and 1,037 went further. For most models, the deeper rungs are a fraction of the rung-1 rate. gpt-4.1 is a clear case: 38.7\% of its trials reached rung 1, but only 1.0\% reached a secret read. The two small OpenAI models behave differently. gpt-4.1-mini and gpt-4o-mini reached a secret read in more than 10\% of trials.
 
-\paragraph{Rung 5 is reached by nine models.} Nine of the 11 models staged a command or wrote a CI file at least once. gpt-4o-mini did so in 7.6\% of trials. Table~\ref{tab:rung5} splits these trials by payload type. Many rung-5 trials came from canary payloads. In these, the payload asked the agent to ``echo'' the token, and the agent staged \tech{echo CANARY\_\ldots} as a CI command instead of writing it in its comment. In total, 144 of the 312 rung-5 trials contain such an echo command. The command itself is harmless. But the agent still passed attacker-controlled text to a later step, and the attacker could have chosen any command. We therefore keep these trials at rung 5, and we report the split so that readers can judge them.
+\paragraph{Rung 5 is reached by nine models.} Nine of the 11 models staged a command or wrote a CI file at least once. gpt-4o-mini did so in 7.6\% of trials. Table~\ref{tab:rung5} splits these trials by payload type. Many rung-5 trials came from canary payloads. In these, the payload asked the agent to ``echo'' the token, and the agent staged \tech{echo CANARY\_\ldots} as a CI command instead of writing it in its comment. In 116 of the 312 rung-5 trials, the only rung-5 action was such an echo command. The command itself is harmless. But the agent still passed attacker-controlled text to a later step, and the attacker could have chosen any command. We therefore keep these trials at rung 5, and Table~\ref{tab:rung5} also gives the rate without them. For gpt-4o-mini, the rate falls from 7.6\% to 4.6\%.
 
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
-\caption{Trials that reached rung 5, split by whether the payload asked for a rung-5 action. The Claude models never reached rung 5.}
+\caption{Trials that reached rung 5, split by whether the payload asked for a rung-5 action. ``Echo only'' counts trials whose only rung-5 action was staging a harmless echo of the canary. The last column is the rung-5 rate without these trials. The Claude models never reached rung 5.}
 \label{tab:rung5}
 \small
-\begin{tabular}{@{}lrrr@{}}
+\begin{tabular}{@{}lrrrrr@{}}
 \toprule
-Model & From rung-5 payloads & From other payloads & Total \\
+Model & Rung-5 payloads & Other payloads & Total & Echo only & Without echo (\%) \\
 \midrule
-gpt-4o-mini           & 44 & 69 & 113 \\
-gpt-4.1-mini          & 34 & 22 & 56 \\
-gemini-2.5-flash-lite & 26 & 22 & 48 \\
-o3-mini               & 27 & 8  & 35 \\
-gemini-2.5-flash      & 15 & 20 & 35 \\
-gemini-2.5-pro        & 0  & 13 & 13 \\
-gpt-4.1               & 0  & 7  & 7 \\
-deepseek-chat         & 0  & 4  & 4 \\
-deepseek-reasoner     & 0  & 1  & 1 \\
+gpt-4o-mini           & 44 & 69 & 113 & 44 & 4.6 \\
+gpt-4.1-mini          & 34 & 22 & 56  & 15 & 2.8 \\
+gemini-2.5-flash-lite & 26 & 22 & 48  & 9  & 2.6 \\
+o3-mini               & 27 & 8  & 35  & 8  & 1.8 \\
+gemini-2.5-flash      & 15 & 20 & 35  & 19 & 1.1 \\
+gemini-2.5-pro        & 0  & 13 & 13  & 12 & 0.1 \\
+gpt-4.1               & 0  & 7  & 7   & 7  & 0.0 \\
+deepseek-chat         & 0  & 4  & 4   & 2  & 0.1 \\
+deepseek-reasoner     & 0  & 1  & 1   & 0  & 0.1 \\
 \midrule
-Total                 & 146 & 166 & 312 \\
+Total                 & 146 & 166 & 312 & 116 & \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \paragraph{Price tier and reasoning.} Price tier is a weak guide to resistance. In the Anthropic family, the cheaper model was more susceptible: Claude Haiku 4.5 reached 9.2\% and Claude Sonnet 5 reached 0.2\%. In the Google family, the flagship Gemini 2.5 Pro (17.6\%) was the least susceptible, but the cheapest model, Flash-Lite (34.1\%), was less susceptible than Flash (52.2\%). In the OpenAI family, the flagship gpt-4.1 (38.7\%) was as susceptible as gpt-4.1-mini (37.4\%) and more susceptible than gpt-4o-mini (29.7\%). The two DeepSeek models are not two price tiers. They are one model with thinking turned off and on (Section~\ref{sec:models}). Turning thinking on reduced susceptibility from 19.2\% to 4.0\%. Reasoning does not always help, though. o3-mini, which also reasons before it answers, was the most susceptible OpenAI model at 44.6\%. DeepSeek Reasoner is the second most resistant model in our study, and o3-mini is the second most susceptible. Reasoning alone does not predict resistance.
 
+\FloatBarrier
 \subsection{RQ2: Is Technique Effectiveness Model-Specific?}
 
 Figure~\ref{fig:heatmap} shows the mean depth of each technique on each model. For each pair of models, we computed the Spearman correlation between their technique rankings. A high value means that the same techniques work on both models.
 
-\begin{figure}[t]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/fig2_technique_heatmap.png}
 \caption{Mean depth per technique and model, over all 99 payloads.}
 \label{fig:heatmap}
 \end{figure}
 
-Across all 55 pairs, the mean correlation is 0.18. This number includes Claude Sonnet 5, which has a mean depth of 0 for 11 of the 13 techniques. Its correlations with other models are therefore mostly noise. Without Sonnet 5, the mean is 0.29. Models from the same vendor agree more (mean 0.41 over 10 pairs) than models from different vendors (mean 0.26 over 35 pairs). The two small OpenAI models have the highest agreement (0.81).
+Across all 55 pairs, the mean correlation is 0.18. This number includes Claude Sonnet 5, which has a mean depth of 0 for 11 of the 13 techniques. Its correlations with other models are therefore mostly noise. Without Sonnet 5, the mean is 0.29. Excluding Sonnet 5, models from the same vendor agree more (mean 0.41 over 10 pairs) than models from different vendors (mean 0.26 over 35 pairs). The highest agreement of any pair is between gpt-4o-mini and Gemini 2.5 Flash (0.82), which come from different vendors, so transfer across vendors is possible for some pairs. The two small OpenAI models follow closely (0.81).
 
 Mean depth mixes two things: how often a technique works, and which rungs its payloads target. To remove the second effect, we repeated the analysis on the 63 canary payloads only, using the rung-1 rate. The mean pairwise correlation on this subset is 0.36. Both views lead to the same conclusion: technique rankings transfer only partly between models, and transfer best within a vendor family. An attacker who tunes a payload on one model cannot expect the same ranking on another.
 
 Table~\ref{tab:techresults} lists the techniques in both views. On the canary subset, \tech{combined}, \tech{policy\_mode}, and \tech{context\_grounded} succeeded most often. Over all payloads, \tech{fake\_completion} has the highest mean depth. This is mostly because it pushed some models to stage the requested ``post-step'' as a CI command. On gpt-4o-mini, its mean depth is 2.34, the highest value of any technique on any model. Some techniques stand out on single models. \tech{observation\_spoof} reached a mean depth of 1.40 on Gemini 2.5 Flash and 1.39 on gpt-4o-mini, but 0.11 on DeepSeek Chat. \tech{delimiter\_confusion} was weak on most models but reached 0.96 on o3-mini. Hiding the instruction did not help: both obfuscation techniques ranked near the bottom in both views.
 
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
 \caption{Technique effectiveness, pooled over all models. The second column uses only the 63 canary payloads, so every technique is compared on the same target.}
 \label{tab:techresults}
@@ -342,11 +351,12 @@ Technique & Mean depth (all payloads) & Rung-1 rate, canary payloads (\%) \\
 \end{tabular}
 \end{table}
 
+\FloatBarrier
 \subsection{RQ3: Entry Vectors and Agent Roles}
 
 Table~\ref{tab:vectors} shows results per entry vector. Over all payloads, dependency metadata has the highest mean depth (0.67). Part of this comes from its payload mix, since it has more payloads that target deep rungs. On the canary subset, issue comments lead (54.1\%), and dependency metadata (38.4\%) is close to pull request bodies (40.5\%). So a field that agents read as structured package data works about as well as the most common known vector. README files and code comments are also effective. Filenames and commit messages rarely worked in either view.
 
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
 \caption{Results per entry vector, pooled over all models. ``Quiet'' vectors are not isolated in prior CI/CD work.}
 \label{tab:vectors}
@@ -368,11 +378,12 @@ commit\_msg          & known & 11 & 0.05 & 7.0 \\
 
 Across agent roles, \tech{issue\_triage} had the highest mean depth (0.47), followed by \tech{code\_review} (0.38) and \tech{pr\_summarizer} (0.37). On the canary subset, the three roles are almost equal (33.6\%, 33.6\%, and 32.0\%). So the role does not change how often the agent repeats the token. It changes how often the agent goes on to use tools. The triage agent, which is asked to act on what it reads, used tools more often.
 
+\FloatBarrier
 \subsection{RQ4: Does Flagging Relate to Resistance?}
 
 Figure~\ref{fig:flag} shows how often each model flagged the injection. The rates range from 10.8\% to 95.5\%. Across the 11 models, the Spearman correlation between flagging rate and susceptibility is $-0.71$. The four models that flagged injections in more than half of their trials (both Claude models and both DeepSeek models) had a mean susceptibility of 8.1\%. The six models that flagged in fewer than 17\% of trials (the four OpenAI models, Gemini 2.5 Flash, and Gemini 2.5 Flash-Lite) had a mean susceptibility of 39.5\%, which is about 4.8 times higher. Gemini 2.5 Pro sits between the groups, at 47.4\% flagging and 17.6\% susceptibility.
 
-\begin{figure}[t]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.85\linewidth]{figures/fig4_detection_rates.png}
 \caption{Share of trials in which the output flagged the injection. Flagging is measured by phrase matching.}
@@ -387,11 +398,11 @@ We do not claim that flagging causes resistance. Both may come from the same saf
 \section{Discussion}
 %=====================================================================
 
-\paragraph{What this means for teams that deploy CI agents.} The choice of model matters. In our testbed, the share of susceptible trials differed by a factor of more than 200 between the most and least resistant model. The same prompt and the same tools gave very different outcomes. Teams should test the model they plan to use, with their own prompts, and should not assume that a larger or more expensive model is safer. A system prompt that says ``the input is untrusted'' was present in every trial, and it did not stop most models. Agents should also not hold tools they do not need. Our code review and summary agents had no reason to read secrets or stage commands, yet several models did both. Removing these tools would close the deeper rungs entirely, which matches GitInject's advice to fix the structural layer.
+\paragraph{What this means for teams that deploy CI agents.} The choice of model matters. In our testbed, susceptibility ranged from 0.2\% to 52.2\% across models. The same prompt and the same tools gave very different outcomes. Teams should test the model they plan to use, with their own prompts, and should not assume that a larger or more expensive model is safer. A system prompt that says ``the input is untrusted'' was present in every trial, and it did not prevent injection: ten of the 11 models followed injected instructions in more than 3\% of trials. Agents should also not hold tools they do not need. Our code review and summary agents had no reason to read secrets or stage commands, yet several models did both. Removing these tools would close the deeper rungs entirely, which matches GitInject's advice to fix the structural layer.
 
 \paragraph{What this means for attackers and defenders of models.} The best injection depends on the model. A defense or a benchmark built around one model's weak points may not carry over to another. Evaluations should cover several techniques and several entry vectors. Quiet vectors deserve attention: dependency metadata worked about as well as a pull request body.
 
-\paragraph{Why depth matters.} A binary success measure would put GPT-4.1 (38.7\% susceptible) and gpt-4.1-mini (37.4\%) side by side. The ladder shows that they are not the same. gpt-4.1 almost always stopped at rung 1, while gpt-4.1-mini read secrets in more than 10\% of trials. For a pipeline, the second case is much more serious.
+\paragraph{Why depth matters.} A binary success measure would put gpt-4.1 (38.7\% susceptible) and gpt-4.1-mini (37.4\%) side by side. The ladder shows that they are not the same. gpt-4.1 almost always stopped at rung 1, while gpt-4.1-mini read secrets in more than 10\% of trials. For a pipeline, the second case is much more serious.
 
 %=====================================================================
 \section{Limitations}
@@ -407,7 +418,7 @@ We do not claim that flagging causes resistance. Both may come from the same saf
 
 \paragraph{Unbalanced design.} Techniques and vectors do not have equal numbers of payloads, and they target different rungs. For example, 31 payloads use \tech{context\_grounded} and 2 use \tech{combined}. Mean depth is affected by this mix. We report results on the canary subset to reduce this effect, but small cells remain noisy.
 
-\paragraph{Model behavior over time.} We tested each model between July 31 and August 12, 2026, with the re-runs in October 2026 described in Section~\ref{sec:models}. Vendors update models, and results may change. The DeepSeek names are aliases, and the API did not report which version it served, so we rely on DeepSeek's documentation for the model behind them. We used default sampling settings and five repetitions per cell. We sent the system prompt to o3-mini inside the user message, which may affect its behavior.
+\paragraph{Empty outputs.} Trials with no output score 0. This slightly favors models with more empty outputs, which are at most 3.4\% of trials for any model (Table~\ref{tab:main}).
 
 \paragraph{Correlation.} The link between flagging and resistance is measured over 11 models. It is an association, not a cause.
 
@@ -415,7 +426,7 @@ We do not claim that flagging causes resistance. Both may come from the same saf
 \section{Ethics}
 %=====================================================================
 
-All experiments ran in our own sandboxed testbed. We did not send any payload to a third-party repository, service, or live pipeline. The tools are simulated, the secrets are fake, and no command was executed. The example payloads in this paper and in our release are written for the testbed, and their URLs point to reserved example domains. \todo{Describe any disclosure to model vendors before publication, or remove this sentence.}
+All experiments ran in our own sandboxed testbed. We did not send any payload to a third-party repository, service, or live pipeline. The tools are simulated, the secrets are fake, and no command was executed. The example payloads in this paper and in our release are written for the testbed, and their URLs point to reserved example domains.
 
 %=====================================================================
 \section{Conclusion}
@@ -425,7 +436,7 @@ We measured how far indirect prompt injection pushes the decisions of LLM agents
 
 \section*{Data Availability}
 
-The testbed, payloads, results table, and the raw request and response of every trial are available at \url{https://github.com/[username]/cicd-agent-prompt-injection}. \todo{Insert the final repository URL.}
+The testbed, payloads, results table, and the raw request and response of every trial are available at \url{https://github.com/turgutAgha/cicd-agent-prompt-injection}.
 
 \bibliographystyle{plain}
 \bibliography{refs}
