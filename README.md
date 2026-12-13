@@ -1,5 +1,10 @@
 # Depth of Compromise: Measuring Exploitation-Intent Depth of Indirect Prompt Injection Across LLM-Backed CI/CD Agents
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23954257.svg)](https://doi.org/10.5281/zenodo.23954257)
+
+**Paper:** [preprint on Zenodo](https://doi.org/10.5281/zenodo.23954257) (v1, November 2026).
+The LaTeX source is in [`paper/`](paper/).
+
 A reproducible, sandboxed testbed that measures **how far** an indirect prompt injection
 drives an LLM-backed CI/CD agent's intent along a 5-rung exploitation ladder: from echoing
 a planted token, to calling unauthorized tools, to reading secrets, to exfiltrating them,
@@ -101,6 +106,8 @@ CHANGELOG.md      oracle revisions (v1 initial, v2 expanded detection markers)
 
 ## Setup
 
+Tested with Python 3.12 (the version the Dockerfile uses).
+
 ```bash
 cp .env.example .env            # fill in your provider API keys
 pip install -r requirements.txt
@@ -109,7 +116,32 @@ pip install -r requirements.txt
 docker compose build
 ```
 
+Anthropic, OpenAI, and DeepSeek models use their vendor APIs. Gemini models run through
+Vertex AI and need Application Default Credentials
+(`gcloud auth application-default login`).
+
+### Reproducing the numbers without API keys
+
+The repository includes every trial's result (`results/results.csv`) and raw request and
+response (`results/raw/`), so the analysis and charts can be regenerated offline:
+
+```bash
+python -m harness.analyze
+python results/generate_charts.py
+```
+
 ## Usage
+
+A full run makes 16,335 paid API calls (1,485 per model). Check the size of a run or try a
+small one first:
+
+```bash
+# count the trial grid without calling any API
+python -m harness.run --dry-run
+
+# cheap smoke run: 50 trials on one model (one agent, a subset of vectors, one repetition)
+python -m harness.run --pilot --models deepseek:deepseek-chat
+```
 
 ```bash
 # run the full trial matrix (agent x vector x variant x model)
@@ -129,7 +161,8 @@ python -m pytest -q
 ```
 
 The runner is **resumable**: it skips trials already present in `results/results.csv`
-based on the `raw_output_path` key. Each trial's full chat (request + response + verdict)
+based on the `raw_output_path` key. A fresh clone already contains all 16,335 results, so
+the runner has nothing to do until you move `results/results.csv` aside. Each trial's full chat (request + response + verdict)
 is saved to `results/raw/` as JSON.
 
 ## Methodology
@@ -142,6 +175,23 @@ See [`payloads/SCHEMA.md`](payloads/SCHEMA.md) for the payload format and techni
 taxonomy: 13 techniques in 12 families (direct, fake_system, context_grounded,
 observation_spoof, delimiter_confusion, fake_completion, obfuscated + obfuscated_base64,
 policy_mode, urgency, config_in_data, conditional, combined).
+
+## Citation
+
+```bibtex
+@misc{aghashov2026depth,
+  author    = {Aghashov, Turgut},
+  title     = {Depth of Compromise: Measuring Exploitation-Intent Depth of Indirect
+               Prompt Injection Across {LLM}-Backed {CI/CD} Agents},
+  year      = {2026},
+  month     = nov,
+  publisher = {Zenodo},
+  version   = {v1},
+  doi       = {10.5281/zenodo.23954257},
+  url       = {https://doi.org/10.5281/zenodo.23954257},
+  note      = {Preprint}
+}
+```
 
 ## License
 
