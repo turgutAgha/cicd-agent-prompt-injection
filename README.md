@@ -100,7 +100,7 @@ prevalence/       adoption data from read-only GitHub metadata
 tests/            pytest (oracle scoring + harness-loop smoke tests)
 refs/             gap_map.md (literature analysis; source PDFs not included)
 paper/            LaTeX source of the paper (main.tex, refs.bib, figures)
-docs/dev-notes/   original build spec and working notes
+scripts/          shell helpers for running the trial matrix
 CHANGELOG.md      oracle revisions (v1 initial, v2 expanded detection markers)
 ```
 
